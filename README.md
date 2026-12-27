@@ -6,4 +6,6 @@ Each panel is drawn from its project's own data in `data/`. To refresh it, with 
 
     python3 tools/build-data.py ../hungry ../needledrop-stats ../oldgames
 
+`data/monopol.json` (the board's squares: number, name, price, colour, shares) is fixed and edited by hand.
+
 To add a project, add a panel to `index.html` and `style.css`, and a drawing for it in `app.js`.

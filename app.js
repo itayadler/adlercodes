@@ -140,7 +140,40 @@ function drawMosaic(x, items, { t, hot, w, h }) {
   drawTile(x, z, s);
 }
 
+/* Monopol: the board's 38 squares, laid out as printed. 38 is the start, top right; play runs clockwise. */
+function board(data, w, h) {
+  const H = Math.min(h - 6, (w - 6) * 1.2), W = H / 1.2, X = (w - W) / 2, Y = (h - H) / 2, c = W * .2;
+  return data.map(d => {
+    const n = d[0], a = (W - c) / 9, b = (H - c * 2) / 9;
+    const [x, y, bw, bh, side] = n === 38 ? [W - c, 0, c, c, 'r'] : n <= 9 ? [W - c, c + (n - 1) * b, c, b, 'r'] : n <= 18 ? [W - (n - 9) * a, H - c, a, c, 'b']
+      : n === 19 ? [0, H - c, c, c, 'b'] : n <= 28 ? [0, H - c - (n - 19) * b, c, b, 'l'] : [(n - 29) * a, 0, a, c, 't'];
+    return { d, side, x: X + x + bw / 2, y: Y + y + bh / 2, w: bw, h: bh };
+  });
+}
+function drawBoard(x, items, { t, hot }) {
+  const seen = ease(t) * 38, at = hot || items[Math.max(0, Math.ceil(seen) - 1)];
+  x.lineWidth = 2.5; x.strokeStyle = '#202224'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (const i of items) {
+    if (i.d[0] > seen) continue;
+    const l = i.x - i.w / 2, u = i.y - i.h / 2, big = i.d[0] === 38 || i.d[0] === 19, q = i.d[1] === 'הפתעה';
+    x.fillStyle = '#fffdf2'; x.fillRect(l, u, i.w, i.h);
+    x.fillStyle = '#' + i.d[3];                      // the company's band faces the middle of the board
+    const s = big || q ? 1 : .42, up = i.side === 't' || i.side === 'b';
+    if (up) x.fillRect(l, i.side === 't' ? u + i.h * (1 - s) : u, i.w, i.h * s); else x.fillRect(i.side === 'l' ? l + i.w * (1 - s) : l, u, i.w * s, i.h);
+    x.strokeRect(l, u, i.w, i.h);
+    if (q) { x.fillStyle = '#fff'; x.font = `900 ${Math.min(i.w, i.h) * .72}px Heebo, Arial, sans-serif`; x.fillText('?', i.x, i.y + 1); }
+    x.fillStyle = '#202224';
+    const r = Math.min(i.w, i.h) * .085, out = (i.side === 't' || i.side === 'l' ? -1 : 1) * (up ? i.h : i.w) * .21;
+    for (let k = 0; k < i.d[4]; k++) { const o = (k - (i.d[4] - 1) / 2) * r * 2.6; up ? dot(x, i.x + o, i.y + out, r) : dot(x, i.x + out, i.y + o, r); }
+  }
+  const k = items[37].w / 76;                        // the pawn, on the square you point at
+  x.save(); x.translate(at.x - 16 * k, at.y - 30 * k); x.scale(k, k);
+  const p = new Path2D('M16 1a11 11 0 0 1 7 19.5c1 9 3 20 7 29 2 1 2 9 0 9H2c-2 0-2-8 0-9 4-9 6-20 7-29A11 11 0 0 1 16 1Z');
+  x.fillStyle = '#fff'; x.lineWidth = 3.4; x.fill(p); x.stroke(p); x.restore();
+}
+
 await document.fonts.ready;
 load('hungry').then(d => panel('hungry', d, { layout: map, draw: drawMap, label: d => [String(d[3]), d[0]] }));
 load('needledrop').then(d => panel('needledrop', d, { layout: rows, draw: drawRows, label: d => [String(d[0]), [d[1], d[2]].filter(Boolean).join(', ')] }));
 load('oldgames').then(d => panel('oldgames', d, { layout: mosaic, draw: drawMosaic, label: d => [d[0], d[1]] }));
+load('monopol').then(d => panel('monopol', d, { layout: board, draw: drawBoard, label: d => [`${d[0]}`, [d[1], d[2]].filter(Boolean).join(', ')] }));
