@@ -172,8 +172,35 @@ function drawBoard(x, items, { t, hot }) {
   x.fillStyle = '#fff'; x.lineWidth = 3.4; x.fill(p); x.stroke(p); x.restore();
 }
 
+/* Last song standing: the mergesort it runs on your picks. A line is a song, a column of positions is one round of merges. */
+function songs(n = 32) {
+  let seed = 41; const rank = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) { seed = seed * 16807 % 2147483647; const j = seed % (i + 1); [rank[i], rank[j]] = [rank[j], rank[i]]; }
+  const rounds = [rank];
+  for (let size = 2; size <= n; size *= 2) { const last = rounds.at(-1), next = []; for (let i = 0; i < n; i += size) next.push(...last.slice(i, i + size).sort((a, b) => a - b)); rounds.push(next); }
+  return rank.map((_, r) => ({ rank: r, at: rounds.map(o => o.indexOf(r)) })).reverse();      // best drawn last, on top
+}
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const heat = q => `rgb(${q < .5 ? mix([255, 90, 54], [255, 185, 214], q * 2) : mix([255, 185, 214], [84, 100, 226], q * 2 - 1)})`;
+function weave(data, w, h) {
+  const n = data.length, p = h / n, right = 40, cols = data[0].at.length - 1, hold = .3, step = (w - right) / (cols + hold);
+  const y = (d, u) => { const k = Math.min(cols, Math.floor(u)), f = Math.max(0, (u - k - hold) / (1 - hold)), s = f * f * (3 - 2 * f), a = d.at[k], b = d.at[Math.min(cols, k + 1)]; return (a + (b - a) * s + .5) * p; };
+  const pts = data.flatMap(d => Array.from({ length: cols * 8 + 3 }, (_, i) => { const u = Math.min(cols + hold, i / 8); return { d, x: u * step, y: y(d, u) }; }));
+  return Object.assign(pts, { lines: data, y, step, p, end: cols + hold });
+}
+function drawWeave(x, pts, { t, hot }) {
+  const { lines, y, step, p, end } = pts, stop = ease(t) * end; x.lineCap = 'butt'; x.lineJoin = 'round';
+  const line = (d, width, color) => { x.beginPath(); for (let u = 0; ; u = Math.min(stop, u + .04)) { x.lineTo(u * step, y(d, u)); if (u >= stop) break; } x.lineWidth = width; x.strokeStyle = color; x.stroke(); };
+  for (const d of lines) { line(d, p * .92, '#2333c4'); line(d, p * .66, heat(d.rank / (lines.length - 1))); }
+  if (hot) { line(hot.d, p * 1.5, '#2333c4'); line(hot.d, p * 1.05, '#fff'); }
+  if (t < 1) return;
+  x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '900 20px Rubik, Arial, sans-serif';
+  const r = hot ? hot.d.rank : 0; x.fillText(r + 1, end * step + 10, Math.max(10, Math.min(p * lines.length - 8, (r + .5) * p + 1)));
+}
+
 await document.fonts.ready;
 load('hungry').then(d => panel('hungry', d, { layout: map, draw: drawMap, label: d => [String(d[3]), d[0]] }));
 load('needledrop').then(d => panel('needledrop', d, { layout: rows, draw: drawRows, label: d => [String(d[0]), [d[1], d[2]].filter(Boolean).join(', ')] }));
 load('oldgames').then(d => panel('oldgames', d, { layout: mosaic, draw: drawMosaic, label: d => [d[0], d[1]] }));
 load('monopol').then(d => panel('monopol', d, { layout: board, draw: drawBoard, label: d => [`${d[0]}`, [d[1], d[2]].filter(Boolean).join(', ')] }));
+panel('duel', songs(), { layout: weave, draw: drawWeave, label: d => [`Number ${d.rank + 1} of 32,`, `started in place ${d.at[0] + 1}`] });

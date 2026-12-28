@@ -5,6 +5,7 @@
 @font-face{font-family:Karantina;font-weight:700;font-display:swap;src:url(fonts/karantina-hebrew-700-normal.woff2);unicode-range:U+0590-05FF}
 @font-face{font-family:Heebo;font-weight:900;font-display:swap;src:url(fonts/heebo-latin-900-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
 @font-face{font-family:Heebo;font-weight:900;font-display:swap;src:url(fonts/heebo-hebrew-900-normal.woff2);unicode-range:U+0590-05FF}
+@font-face{font-family:Rubik;font-weight:900;font-display:swap;src:url(fonts/rubik-latin-900-normal.woff2)}
 *{box-sizing:border-box;margin:0}
 body{background:#fff;color:#000;font:500 17px/1.4 Archivo,Arial,sans-serif;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 40px;padding:18px 28px}
@@ -13,7 +14,7 @@ h1 img{display:block}
 .x{color:inherit;font-weight:600;text-underline-offset:4px;padding:10px 0}
 .x:hover{text-decoration-thickness:3px}
 .x:focus-visible{outline:3px solid #000;outline-offset:4px}
-main{flex:1;display:grid;grid-template-columns:1fr 1.3fr 1.15fr 1fr;min-height:640px}
+main{flex:1;display:grid;grid-template-columns:1fr 1.3fr 1.15fr 1fr;grid-template-rows:minmax(640px,1fr) 560px}
 .panel{display:flex;flex-direction:column;color:inherit;text-decoration:none;padding:26px 28px 22px;min-width:0;position:relative}
 .panel h2{font-size:52px;line-height:1;margin-bottom:10px;text-decoration:underline transparent;text-decoration-thickness:4px;text-underline-offset:7px;transition:text-decoration-color .15s}
 .panel:hover h2,.panel:focus-visible h2{text-decoration-color:currentColor}
@@ -32,11 +33,15 @@ main{flex:1;display:grid;grid-template-columns:1fr 1.3fr 1.15fr 1fr;min-height:6
 .oldgames:focus-visible{outline-color:#ffd523}
 .monopol{background:#76ba2f}
 .monopol h2{font-family:Heebo,Arial,sans-serif;font-weight:900}
+.duel{background:#2333c4;color:#fff;grid-column:1/-1}
+.duel h2{font-family:Rubik,Arial,sans-serif;font-weight:900;letter-spacing:-.02em}
+.duel .about{max-width:52ch}
+.duel:focus-visible{outline-color:#fff}
 @media (max-width:1500px) and (min-width:981px){
-  main{grid-template-columns:1fr 1.3fr;grid-auto-rows:640px}
+  main{grid-template-columns:1fr 1.3fr;grid-template-rows:640px 640px 560px}
 }
 @media (max-width:980px){
-  main{grid-template-columns:1fr;min-height:0}
+  main{grid-template-columns:1fr;grid-template-rows:none}
   .panel canvas{flex:none;height:420px}
   .hungry canvas{height:560px}
   .panel{padding:26px 20px 22px}

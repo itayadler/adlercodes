@@ -10,4 +10,6 @@ Each panel is drawn from its project's own data in `data/`. To refresh it, with 
 
 After changing `style.css`, `app.js` or `data/`, raise the `?v=` number on both links in `index.html`, so browsers don't mix old and new files.
 
+The Last song standing panel has no data file: `app.js` sorts 32 numbers and draws the merges.
+
 To add a project, add a panel to `index.html` and `style.css`, and a drawing for it in `app.js`.
