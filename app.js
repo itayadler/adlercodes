@@ -55,39 +55,40 @@ function panel(id, data, { layout, draw, label }) {
 
 const dot = (x, px, py, r) => { x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); };
 
-/* Hungry: restaurants placed by latitude and longitude, nudged apart so they don't cover each other */
-const TOWNS = [['Haifa', 32.794, 34.96, -1], ['Tel Aviv', 32.075, 34.77, -1], ['Jerusalem', 31.77, 35.21, 1], ['Eilat', 29.555, 34.95, -1]];
-function map(data, w, h) {
-  const lat = [29.5, 33.2], k = Math.min((h - 24) / (lat[1] - lat[0]), w / 1.75), r = Math.max(2.6, k / 46);
-  const at = (la, lo) => [w * .56 + (lo - 35.0) * k * .85, 12 + (lat[1] - la) * k];
-  const pts = data.map(d => { const [x, y] = at(d[1], d[2]); return { d, x, y, ox: x, oy: y, r: d[3] >= 8.5 ? r * 1.45 : r }; });
-  for (let n = 0; n < 160; n++) {
-    for (const p of pts) { p.x += (p.ox - p.x) * .03; p.y += (p.oy - p.y) * .03; }
-    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
-      const a = pts[i], b = pts[j], min = a.r + b.r + .8;
-      let dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy);
-      if (l >= min) continue;
-      if (l < .01) { dx = Math.cos(i * 2.4 + j); dy = Math.sin(i * 2.4 + j); l = 1; }
-      const s = (min - Math.min(l, min)) / 2 / l;
-      a.x -= dx * s; a.y -= dy * s; b.x += dx * s; b.y += dy * s;
-    }
-  }
-  pts.towns = TOWNS.map(([n, la, lo, side]) => {     // beside the dots: -1 to the west, 1 to the east
-    const [cx, y] = at(la, lo), near = pts.filter(p => Math.abs(p.y - y) < 12);
-    return [n, side * Math.max(side * cx, ...near.map(p => side * p.x + p.r)) + side * 9, y, side < 0 ? 'right' : 'left'];
-  });
-  return pts;
+/* Hungry: a burger for every score, with one layer per restaurant, on the diner's counter */
+const INK = '#3a0d18', LAYERS = ['#7b2f23', '#ffd23e', '#5cb531', '#d81f33', '#7b2f23', '#fff1cf'];
+function burgers(data, w, h) {
+  const stacks = Array.from({ length: 9 }, (_, i) => data.filter(d => Math.max(1, Math.min(9, Math.floor(d[2]))) === i + 1).reverse());   // best on top
+  const col = w / 9, bw = Math.min(col - 13, 62), top = bw * .36, low = bw * .2, counter = h - 58, most = Math.max(...stacks.map(s => s.length));
+  const p = Math.min(11, (counter - top - low - 8) / most);
+  const pts = stacks.flatMap((s, i) => s.map((d, k) => {
+    const kind = (k * 5 + i * 3) % LAYERS.length;
+    return { d, kind, x: col * (i + .5), y: counter - low - (k + .5) * p, w: bw + [3, 1, 7, -2, 3, -3][kind], h: p, o: k / most };
+  }));
+  return Object.assign(pts, { stacks, col, bw, top, low, counter, p, most });
 }
-function drawMap(x, pts, { t, hot }) {
-  x.font = '500 14px Fredoka, Arial, sans-serif'; x.textBaseline = 'middle';
-  x.fillStyle = '#5d5d58';
-  for (const [n, px, py, align] of pts.towns) { x.textAlign = align; x.fillText(n, px, py); }
-  pts.forEach((p, i) => {
-    const q = ease(Math.max(0, Math.min(1, t * 1.7 - i / pts.length * .7)));
-    x.fillStyle = p.r > pts.at(-1).r ? '#ff5a1f' : '#2b2b29';
-    if (q > 0) dot(x, p.x, p.y, p.r * q);
+function drawBurgers(x, pts, { t, hot, w }) {
+  const { stacks, col, bw, top, low, counter, p, most } = pts, line = Math.min(2.5, Math.max(1.6, bw / 22));
+  x.lineJoin = 'round'; x.strokeStyle = INK;
+  const slab = (cx, y, sw, sh, r, color) => { x.beginPath(); x.roundRect(cx - sw / 2, y, sw, sh, r); x.fillStyle = color; x.fill(); x.lineWidth = line; x.stroke(); };
+  for (let i = 0, s = 12; i * s < w; i++) for (let r = 0; r < 2; r++) { x.fillStyle = (i + r) % 2 ? '#1c1518' : '#fff'; x.fillRect(i * s, counter + 2 + r * s, s + .5, s); }
+  x.fillStyle = INK; x.fillRect(0, counter, w, 3); x.fillRect(0, counter + 26, w, 3);
+  const fall = o => 1 - ease(Math.max(0, Math.min(1, t * 1.9 - o * .9)));               // layers drop in from the top, bottom first
+  stacks.forEach((s, i) => slab(col * (i + .5), counter - low, bw, low, [2, 2, low * .7, low * .7], '#efa23a'));
+  for (const q of pts) {
+    const f = fall(q.o); if (f === 1) continue; const y = q.y - f * (q.y + 20);
+    x.fillStyle = INK; x.fillRect(q.x - q.w / 2 - line / 2, y - p / 2, q.w + line, p + .5);
+    x.fillStyle = LAYERS[q.kind]; x.fillRect(q.x - q.w / 2 + line / 2, y - p / 2 + .6, q.w - line, Math.max(1, p - 1.2));
+  }
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  stacks.forEach((s, i) => {
+    const cx = col * (i + .5), end = counter - low - s.length * p - top, f = fall(s.length / most), y = end - f * (end + top + 20);
+    slab(cx, y, bw, top, [bw * .46, bw * .46, 3, 3], '#efa23a');
+    x.fillStyle = '#fff3cf'; for (const [dx, dy, a] of [[-.22, .5, -.5], [0, .3, 0], [.22, .5, .5], [-.02, .64, .2]]) { x.beginPath(); x.ellipse(cx + dx * bw, y + dy * top, bw * .055, bw * .028, a, 0, 7); x.fill(); }
+    const on = hot && Math.max(1, Math.floor(hot.d[2])) === i + 1;
+    x.fillStyle = INK; x.font = `700 ${on ? 26 : 21}px Fredoka, Arial, sans-serif`; x.fillText(i + 1, cx, counter + 45);
   });
-  if (hot) { x.fillStyle = '#ececea'; dot(x, hot.x, hot.y, hot.r + 6); x.fillStyle = '#ff5a1f'; dot(x, hot.x, hot.y, hot.r + 3.5); }
+  if (hot) slab(hot.x, hot.y - Math.max(6, p * .9), hot.w + 14, Math.max(12, p * 1.8), 4, '#fff');
 }
 
 /* Needledrop: one dot per album, in rows by score */
@@ -199,7 +200,7 @@ function drawWeave(x, pts, { t, hot }) {
 }
 
 await document.fonts.ready;
-load('hungry').then(d => panel('hungry', d, { layout: map, draw: drawMap, label: d => [String(d[3]), d[0]] }));
+load('hungry').then(d => panel('hungry', d, { layout: burgers, draw: drawBurgers, label: d => [String(d[2]), [d[0], d[1]].filter(Boolean).join(', ')] }));
 load('needledrop').then(d => panel('needledrop', d, { layout: rows, draw: drawRows, label: d => [String(d[0]), [d[1], d[2]].filter(Boolean).join(', ')] }));
 load('oldgames').then(d => panel('oldgames', d, { layout: mosaic, draw: drawMosaic, label: d => [d[0], d[1]] }));
 load('monopol').then(d => panel('monopol', d, { layout: board, draw: drawBoard, label: d => [`${d[0]}`, [d[1], d[2]].filter(Boolean).join(', ')] }));

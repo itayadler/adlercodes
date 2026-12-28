@@ -9,14 +9,9 @@ def save(name, rows):
         json.dump(rows, f, ensure_ascii=False, separators=(',', ':'))
     print(name, len(rows))
 
-# name, latitude, longitude, score: one row per place in Israel, best review wins
-db = sqlite3.connect(f'{hungry}/public/restaurant_reviews.db')
-best = {}
-for pid, name, lat, lon, score in db.execute('''select placeId, restaurantName, latitude, longitude, reviewRank from reviews
-        where latitude between 29.4 and 33.4 and longitude between 34.2 and 35.95 and reviewRank is not null and restaurantName is not null'''):
-    if pid not in best or score > best[pid][3]:
-        best[pid] = [name, round(lat, 4), round(lon, 4), score]
-save('hungry', sorted(best.values(), key=lambda r: -r[3]))
+# name, town, score: every scored review, best first
+rows = [[r['name'], r['town'] or '', r['score']] for r in json.load(open(f'{hungry}/site/seed.json', encoding='utf8')) if r.get('score') is not None and r.get('name')]
+save('hungry', sorted(rows, key=lambda r: -r[2]))
 
 # score, artist, album: whole scores 0 to 10, newest first
 db = sqlite3.connect(f'{needle}/public/tndstats.db')
