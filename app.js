@@ -1,6 +1,6 @@
 // Every panel is drawn from its project's own data (data/*.json, built by tools/build-data.py).
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const load = n => fetch(`data/${n}.json`).then(r => r.json());
+const load = n => fetch(`data/${n}.json${new URL(import.meta.url).search}`).then(r => r.json());
 const ease = t => 1 - (1 - t) ** 3;
 
 function panel(id, data, { layout, draw, label }) {
