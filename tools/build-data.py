@@ -27,7 +27,7 @@ save('needledrop', [[int(s), a, b] for s, a, b in db.execute('''select rank, art
 fill = ['00a', 'a05', '076', 'a40', '52a']
 rows = []
 for i, line in enumerate(open(f'{games}/public/games.txt', encoding='utf8').read().strip().split('\n')[1:]):
-    gid, en, he, _, _, pics = line.split('|')
+    gid, en, he, _, _, pics = line.split('|')[:6]
     px = fill[i % 5]
     if pics:
         im = Image.open(f'{games}/public/pics/{gid}.{pics[0]}.webp').convert('RGB').resize((8, 5), Image.BOX)
